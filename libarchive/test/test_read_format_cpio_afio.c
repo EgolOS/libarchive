@@ -192,3 +192,55 @@ DEFINE_TEST(test_read_format_cpio_afio_header)
   assertEqualIntA(a, ARCHIVE_OK, archive_read_close(a));
   assertEqualInt(ARCHIVE_OK, archive_read_free(a));
 }
+
+static void
+build_afio_archive(unsigned char *p, const char *mode)
+{
+	memcpy(p, "070727", 6); p += 6;
+	memcpy(p, "00000000", 8); p += 8;		/* dev */
+	memcpy(p, "0000000000000001", 16); p += 16;	/* ino */
+	memcpy(p, "m", 1); p += 1;
+	memcpy(p, mode, 6); p += 6;
+	memcpy(p, "00000000", 8); p += 8;		/* uid */
+	memcpy(p, "00000000", 8); p += 8;		/* gid */
+	memcpy(p, "00000001", 8); p += 8;		/* nlink */
+	memcpy(p, "00000000", 8); p += 8;		/* rdev */
+	memcpy(p, "0000000000000000", 16); p += 16;	/* mtime */
+	memcpy(p, "n", 1); p += 1;
+	memcpy(p, "0009", 4); p += 4;			/* namesize */
+	memcpy(p, "0000", 4); p += 4;			/* flag */
+	memcpy(p, "0000", 4); p += 4;			/* xsize */
+	memcpy(p, "s", 1); p += 1;
+	memcpy(p, "0000000000000005", 16); p += 16;	/* filesize */
+	memcpy(p, ":", 1); p += 1;
+	memcpy(p, "file.txt\0hello", 14);
+}
+
+DEFINE_TEST(test_read_format_cpio_afio_mode_octal)
+{
+	unsigned char valid[130], invalid[130];
+	struct archive_entry *ae;
+	struct archive *a;
+
+	build_afio_archive(valid, "000100");
+	build_afio_archive(invalid, "00010A");
+
+	assert((a = archive_read_new()) != NULL);
+	assertEqualIntA(a, ARCHIVE_OK, archive_read_support_format_cpio(a));
+	assertEqualIntA(a, ARCHIVE_OK,
+	    archive_read_open_memory(a, valid, sizeof(valid)));
+	assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header(a, &ae));
+	assertEqualString("file.txt", archive_entry_pathname(ae));
+	assertEqualInt(0100, archive_entry_mode(ae));
+	assertEqualInt(5, archive_entry_size(ae));
+	assertEqualInt(ARCHIVE_OK, archive_read_free(a));
+
+	assert((a = archive_read_new()) != NULL);
+	assertEqualIntA(a, ARCHIVE_OK, archive_read_support_format_cpio(a));
+	assertEqualIntA(a, ARCHIVE_OK,
+	    archive_read_open_memory(a, invalid, sizeof(invalid)));
+	assertEqualIntA(a, ARCHIVE_FATAL, archive_read_next_header(a, &ae));
+	assertEqualString("Invalid file mode in afio header",
+	    archive_error_string(a));
+	assertEqualInt(ARCHIVE_OK, archive_read_free(a));
+}
