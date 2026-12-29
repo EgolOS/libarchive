@@ -3624,7 +3624,6 @@ static int do_uncompress_block(struct archive_read* a, const uint8_t* p) {
 /* Binary search for the RARv5 signature. */
 static int scan_for_signature(struct archive_read* a) {
 	const uint8_t* p;
-	const int chunk_size = 512;
 	ssize_t i;
 	char signature[sizeof(rar5_signature_xor)];
 
@@ -3643,10 +3642,14 @@ static int scan_for_signature(struct archive_read* a) {
 	rar5_signature(signature);
 
 	while(1) {
-		if(!read_ahead(a, chunk_size, &p))
+		ssize_t avail;
+
+		p = __archive_read_ahead(a, sizeof(rar5_signature_xor),
+		    &avail);
+		if(p == NULL)
 			return ARCHIVE_EOF;
 
-		for(i = 0; i < chunk_size - (int)sizeof(rar5_signature_xor);
+		for(i = 0; i <= avail - (ssize_t)sizeof(rar5_signature_xor);
 		    i++) {
 			if(memcmp(&p[i], signature,
 			    sizeof(rar5_signature_xor)) == 0) {
@@ -3656,12 +3659,17 @@ static int scan_for_signature(struct archive_read* a) {
 				 * itself. After this we should be standing
 				 * on a valid base block header. */
 				(void) consume(a,
-				    i + sizeof(rar5_signature_xor));
+				    i + (ssize_t)sizeof(rar5_signature_xor));
 				return ARCHIVE_OK;
 			}
 		}
 
-		consume(a, chunk_size);
+		/* Keep the last bytes in the buffer: they could be the
+		 * beginning of a signature that continues in the next
+		 * read. */
+		if(ARCHIVE_OK != consume(a, avail -
+		    (ssize_t)sizeof(rar5_signature_xor) + 1))
+			return ARCHIVE_FATAL;
 	}
 
 	return ARCHIVE_FATAL;

@@ -601,6 +601,7 @@ libarchive_test_SOURCES= \
 	libarchive/test/test_read_format_rar5_failed_table.c \
 	libarchive/test/test_read_format_rar5_header_size_wraparound.c \
 	libarchive/test/test_read_format_rar5_loop_bug.c \
+	libarchive/test/test_read_format_rar5_multivolume_scan.c \
 	libarchive/test/test_read_format_rar5_redir_overflow.c \
 	libarchive/test/test_read_format_rar5_solid_window_grow.c \
 	libarchive/test/test_read_format_rar5_solid_window_history.c \
@@ -1191,6 +1192,9 @@ libarchive_test_EXTRA_DIST=\
 	libarchive/test/test_read_format_rar5_multiarchive_solid.part02.rar.uu \
 	libarchive/test/test_read_format_rar5_multiarchive_solid.part03.rar.uu \
 	libarchive/test/test_read_format_rar5_multiarchive_solid.part04.rar.uu \
+	libarchive/test/test_read_format_rar5_multivolume_scan.part1.rar.uu \
+	libarchive/test/test_read_format_rar5_multivolume_scan.part2.rar.uu \
+	libarchive/test/test_read_format_rar5_multivolume_scan_short.part1.rar.uu \
 	libarchive/test/test_read_format_rar5_multiple_files.rar.uu \
 	libarchive/test/test_read_format_rar5_multiple_files_solid.rar.uu \
 	libarchive/test/test_read_format_rar5_nonempty_dir_stream.rar.uu \
